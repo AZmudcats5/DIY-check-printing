@@ -53,6 +53,7 @@ DPI = 600         # resolution of the template (5100 x 6600 = 8.5 x 11 in)
 PT = 72 / DPI     # template pixels -> PDF points
 MICR_PITCH = 9.0  # bank line spacing in points: 1/8 inch per character
 MAX_CHECKS = 3000  # guards against a typo in the range
+VOID_NUMBER = 555  # check number printed on void checks
 
 # config.json name, question, value the first time
 DETAILS = [
@@ -99,6 +100,12 @@ def clean_key_1(text):
 def clean_key_2(text):
     if not re.fullmatch(r"[0-9]+", text) or not int(text):
         raise Problem("KEY_2 must be your own number, digits only.")
+    return text
+
+
+def clean_choice(text):
+    if text not in ("1", "2"):
+        raise Problem("Type 1 or 2.")
     return text
 
 
@@ -154,7 +161,7 @@ def save_config(config):
     CONFIG_FILE.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def ask_settings():
+def ask_details():
     config = load_config()
     change = any(key not in config for key, _, _ in DETAILS)
     if not change:
@@ -169,15 +176,17 @@ def ask_settings():
             config[key] = ask(question, config.get(key, first), clean)
         save_config(config)
     config["check_size"] = clean_size(config["check_size"])
+    return config
 
+
+def ask_checks(config):
     last = str(config.get("last_checks", ""))
     question, default = "Check numbers, like 200-299", ""
     if last:
         after = max(parse_checks(last)) + 1
         question += f" (last time: {last})"
         default = f"{after}-{after + 2}"
-    numbers = ask(question, default, parse_checks)
-    return config, numbers
+    return ask(question, default, parse_checks)
 
 
 def describe(numbers):
@@ -381,7 +390,22 @@ def load_template():
 
 # ---------- output ----------
 
-def build(numbers, keys, config, target):
+def draw_void(pdf, fields, origin, scale, page_width):
+    """Big see-through VOID across the check, clear of the bank line."""
+    font = fields["number"].font
+    placed, width = font.layout("VOID", 40)
+    top, bottom = fields["number"].y, fields["bank_line"].y
+    size = 0.62 * page_width * scale / width
+    letter_height = 0.65 * font.em * size
+    pdf.saveState()
+    pdf.translate(origin[0] + page_width / 2 * scale, origin[1] - (top + (bottom - top) * 0.36) * scale)
+    pdf.rotate(10)
+    pdf.setFillAlpha(0.4)
+    font.put(pdf, placed, -width * size / 2, -letter_height / 2, size, size, (0, 0, 0))
+    pdf.restoreState()
+
+
+def build(numbers, keys, config, target, void=False):
     image, checks, slots = load_template()
     size = config["check_size"]
     scale = PT * size
@@ -404,6 +428,8 @@ def build(numbers, keys, config, target):
                 value = values[name]
                 if value:
                     field.draw(pdf, value, origin, scale, image.width)
+            if void:
+                draw_void(pdf, fields, origin, scale, image.width)
         for start, end in slots[len(batch):]:
             pdf.setFillColorRGB(1, 1, 1)
             pdf.rect(left, origin[1] - end * scale, width, (end - start) * scale, stroke=0, fill=1)
@@ -414,19 +440,24 @@ def build(numbers, keys, config, target):
 
 
 def main():
+    void = ask("Print 1) checks or 2) a void check?", "1", clean_choice) == "2"
     keys = load_keys()
-    config, numbers = ask_settings()
+    config = ask_details()
+    numbers = [VOID_NUMBER] if void else ask_checks(config)
     OUTPUT_DIR.mkdir(exist_ok=True)
-    target = OUTPUT_DIR / f"{min(numbers)}-{max(numbers)}.pdf"
+    target = OUTPUT_DIR / ("void.pdf" if void else f"{min(numbers)}-{max(numbers)}.pdf")
     draft = target.with_suffix(".tmp")
     print("Building...")
     try:
-        pages, per_page = build(numbers, keys, config, draft)
+        pages, per_page = build(numbers, keys, config, draft, void)
         os.replace(draft, target)
     except PermissionError:
         raise Problem(f"Can't save {target.name}. Close it if it's open, then try again.")
     finally:
         draft.unlink(missing_ok=True)
+    if void:
+        print(f"Done: one void check -> {target}")
+        return
     config["last_checks"] = describe(numbers)
     save_config(config)
     print(f"Done: {len(numbers)} checks on {pages} pages -> {target}")

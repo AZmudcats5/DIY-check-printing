@@ -41,20 +41,27 @@ Banks' check readers are built for magnetic (MICR) ink or toner. Checks printed 
    ```
    python make_checks.py
    ```
-2. The first time, it asks for everything and remembers it:
+2. Press Enter for regular checks, or type `2` for a [void check](#void-checks).
+3. The first time, it asks for everything and remembers it:
    - `KEY_1`: your routing number (9 digits), saved in `keys.py`
    - `KEY_2`: your account number, saved in `keys.py`
    - Name, address, bank and check size, saved in `config.json`
    - Check numbers: `200-299`, just `207`, or a mix like `207, 210-212`
 
    After that, press Enter to keep your saved details and only the check numbers are left. It suggests the next page of numbers after your last batch.
-3. Print the PDF from the `output` folder.
+4. Print the PDF from the `output` folder.
 
 **Getting the size right:** keep the check size at `1` for standard business 3-up paper. Print one page on plain paper and hold it up against your check paper before you use the real thing. If the checks come out too big for your paper, run the script again, type `c`, and enter a smaller check size. Use the same print settings every time, because "Fit to page" shrinks the page slightly and "Actual size" doesn't. "Actual size" keeps the bank line at exactly the standard size.
 
 If the last page isn't full, its unused checks are left blank.
 
 To change your details, type `c` when it shows them, or edit `config.json`. To change the keys, edit `keys.py` and keep the quotes.
+
+## Void checks
+
+Employers and billers often ask for a void check to set up direct deposit or automatic payments. Type `2` at the first question to make one. It has your real name, bank, routing and account numbers, with check number 555 and VOID in big letters across it. It saves as `void.pdf`, with one check at the top of the page, and doesn't change your place in your check numbers. Plain paper is fine.
+
+It shows your real account number, so only give it to someone you trust with that.
 
 ## Edit the template
 

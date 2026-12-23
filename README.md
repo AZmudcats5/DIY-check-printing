@@ -41,7 +41,7 @@ Banks' check readers are built for magnetic (MICR) ink or toner. Checks printed 
    ```
    python make_checks.py
    ```
-2. Press Enter for regular checks, or type `2` for a [void check](#void-checks).
+2. Press Enter for regular checks, or type `2` for [void checks](#void-checks).
 3. The first time, it asks for everything and remembers it:
    - `KEY_1`: your routing number (9 digits), saved in `keys.py`
    - `KEY_2`: your account number, saved in `keys.py`
@@ -59,9 +59,9 @@ To change your details, type `c` when it shows them, or edit `config.json`. To c
 
 ## Void checks
 
-Employers and billers often ask for a void check to set up direct deposit or automatic payments. Type `2` at the first question to make one. It has your real name, bank, routing and account numbers, with check number 555 and VOID in big letters across it. It saves as `void.pdf`, with one check at the top of the page, and doesn't change your place in your check numbers. Plain paper is fine.
+Employers and billers often ask for a void check to set up direct deposit or automatic payments. Type `2` at the first question to make a page of three. They have your real name, bank, routing and account numbers, with check number 555 and VOID in big letters across them. The page saves as `void.pdf` and doesn't change your place in your check numbers.
 
-It shows your real account number, so only give it to someone you trust with that.
+They show your real account number, so only give one to someone you trust with that.
 
 ## Edit the template
 

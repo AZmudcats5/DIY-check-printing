@@ -407,6 +407,8 @@ def draw_void(pdf, fields, origin, scale, page_width):
 
 def build(numbers, keys, config, target, void=False):
     image, checks, slots = load_template()
+    if void:
+        numbers = numbers * len(checks)  # fill the page, so no check paper is wasted
     size = config["check_size"]
     scale = PT * size
     page_width, page_height = image.width * PT, image.height * PT
@@ -440,7 +442,7 @@ def build(numbers, keys, config, target, void=False):
 
 
 def main():
-    void = ask("Print 1) checks or 2) a void check?", "1", clean_choice) == "2"
+    void = ask("Print 1) checks or 2) void checks?", "1", clean_choice) == "2"
     keys = load_keys()
     config = ask_details()
     numbers = [VOID_NUMBER] if void else ask_checks(config)
@@ -456,7 +458,7 @@ def main():
     finally:
         draft.unlink(missing_ok=True)
     if void:
-        print(f"Done: one void check -> {target}")
+        print(f"Done: {per_page} void checks on one page -> {target}")
         return
     config["last_checks"] = describe(numbers)
     save_config(config)

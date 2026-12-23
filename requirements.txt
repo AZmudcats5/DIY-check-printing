@@ -1,0 +1,6 @@
+psd-tools>=1.10
+reportlab>=4.0
+fonttools>=4.40
+uharfbuzz>=0.37
+Pillow>=10.0
+numpy>=1.24

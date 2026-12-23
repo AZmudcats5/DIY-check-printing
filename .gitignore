@@ -1,0 +1,11 @@
+# Ignore everything, then allow only the files listed here
+*
+!*/
+!.gitignore
+!README.md
+!requirements.txt
+!make_checks.py
+!keys_example.py
+!template.psd
+!fonts/CrimsonText-*.ttf
+!fonts/CrimsonText-OFL.txt
